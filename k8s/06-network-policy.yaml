@@ -1,0 +1,25 @@
+# Phase 7 (Security): Database Network Isolation
+# Allows ONLY pods labeled app=banking-api inside bank-private to reach PostgreSQL (port 5432).
+# Pods in bank-public or any other namespace are blocked by default.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-isolation-policy
+  namespace: bank-private
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              tier: private-cloud
+          podSelector:
+            matchLabels:
+              app: banking-api
+      ports:
+        - protocol: TCP
+          port: 5432

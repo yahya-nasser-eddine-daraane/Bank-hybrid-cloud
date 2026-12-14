@@ -1,0 +1,31 @@
+# Phase 7 (Security): Least-Privilege Kubernetes RBAC for the Banking API
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: banking-api-sa
+  namespace: bank-private
+---
+# Grants only minimal read access to ConfigMaps inside bank-private (no cluster-admin rights)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: banking-api-role
+  namespace: bank-private
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: banking-api-rolebinding
+  namespace: bank-private
+subjects:
+  - kind: ServiceAccount
+    name: banking-api-sa
+    namespace: bank-private
+roleRef:
+  kind: Role
+  name: banking-api-role
+  apiGroup: rbac.authorization.k8s.io

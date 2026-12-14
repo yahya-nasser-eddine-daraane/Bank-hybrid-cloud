@@ -1,0 +1,82 @@
+# Phase 6 (Hybrid Cloud): Simulated Public Cloud Workload (Non-Sensitive)
+# Runs in bank-public with NO database credentials and NO access to PostgreSQL.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: public-portal-html
+  namespace: bank-public
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <title>Hybrid-Cloud Bank — Public Portal</title>
+      <style>
+        body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #1f2937; }
+        .badge { display: inline-block; padding: 4px 10px; background: #dbeafe; color: #1e40af; border-radius: 6px; font-size: 13px; }
+        .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 20px; margin-top: 20px; }
+      </style>
+    </head>
+    <body>
+      <span class="badge">Public Cloud Tier (Non-Sensitive)</span>
+      <h1>Hybrid-Cloud Demo Bank</h1>
+      <div class="card">
+        <h3>Hybrid Cloud Workload Separation</h3>
+        <p>This portal runs in the <strong>bank-public</strong> namespace (simulating the Public Cloud).</p>
+        <p>Sensitive banking data, authentication, and PostgreSQL remain isolated in <strong>bank-private</strong> (Private Cloud).</p>
+      </div>
+    </body>
+    </html>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: public-portal
+  namespace: bank-public
+  labels:
+    app: public-portal
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: public-portal
+  template:
+    metadata:
+      labels:
+        app: public-portal
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+      volumes:
+        - name: html
+          configMap:
+            name: public-portal-html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: public-portal-service
+  namespace: bank-public
+spec:
+  type: NodePort
+  selector:
+    app: public-portal
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30081

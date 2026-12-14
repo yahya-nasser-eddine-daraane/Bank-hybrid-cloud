@@ -1,0 +1,21 @@
+# Phase 8 (Monitoring): Filebeat configuration to collect K3s banking-api JSON logs
+filebeat.inputs:
+  - type: filestream
+    id: k3s-banking-api-logs
+    enabled: true
+    paths:
+      - /var/log/containers/*banking-api*.log
+    parsers:
+      - container: ~
+      - ndjson:
+          keys_under_root: true
+          overwrite_keys: true
+          add_error_key: true
+
+output.elasticsearch:
+  hosts: ["http://localhost:9200"]
+  index: "banking-logs-%{+yyyy.MM.dd}"
+
+setup.template.name: "banking-logs"
+setup.template.pattern: "banking-logs-*"
+setup.ilm.enabled: false
