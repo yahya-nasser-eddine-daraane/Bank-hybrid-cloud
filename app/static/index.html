@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid-Cloud Demo Bank</title>
+<style>
+:root{--ink:#14232e;--mute:#5d6e7a;--line:#d9e1e6;--bg:#f3f6f8;--card:#fff;--brand:#0d5c63;--brand-d:#094349;--ok:#1b7f4b;--bad:#b3261e;--warn:#9a6700}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{background:var(--brand-d);color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .who{font-size:14px;display:flex;gap:14px;align-items:center}
+main{max-width:960px;margin:24px auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:20px}
+h2{font-size:16px;margin:0 0 14px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;font-size:15px}
+input:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+button{background:var(--brand);color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:15px;cursor:pointer;margin-top:14px}
+button:hover{background:var(--brand-d)}
+button.ghost{background:transparent;border:1px solid #fff;margin:0;padding:6px 12px;font-size:13px}
+.msg{margin-top:12px;font-size:14px;min-height:20px}.ok{color:var(--ok)}.err{color:var(--bad)}
+.login{max-width:380px;margin:60px auto}
+.demo{font-size:13px;color:var(--mute);margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.demo button{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 10px;font-size:13px;margin:4px 6px 0 0}
+.accounts{display:flex;gap:16px;flex-wrap:wrap}
+.acc{flex:1;min-width:220px;border-left:4px solid var(--brand);padding-left:14px}
+.acc .n{font-size:13px;color:var(--mute)}.acc .b{font-size:28px;font-weight:600}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:720px){.row{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+td.amt{text-align:right;font-variant-numeric:tabular-nums}.in{color:var(--ok)}.out{color:var(--bad)}
+.tablewrap{overflow-x:auto}.hidden{display:none}
+.status{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Hybrid-Cloud Demo Bank</h1>
+  <div class="who hidden" id="who"><span id="whoName"></span><button class="ghost" id="logout">Log out</button></div>
+</header>
+<main>
+  <section class="card login" id="loginView">
+    <h2>Log in</h2>
+    <form id="loginForm">
+      <label for="u">Username</label><input id="u" autocomplete="username" required>
+      <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required>
+      <button type="submit">Log in</button>
+      <div class="msg err" id="loginMsg" role="alert"></div>
+    </form>
+    <div class="demo">Fictional demo users:<br>
+      <button data-u="alice" data-p="alice123">alice</button><button data-u="bob" data-p="bob123">bob</button><button data-u="charlie" data-p="charlie123">charlie</button>
+    </div>
+  </section>
+
+  <div id="appView" class="hidden">
+    <section class="card"><h2>My accounts</h2><div class="accounts" id="accounts"></div></section>
+    <div class="row">
+      <section class="card">
+        <h2>Send a transfer</h2>
+        <form id="tForm">
+          <label for="to">Destination account</label><input id="to" placeholder="ACC-1002" required>
+          <label for="amt">Amount (EUR)</label><input id="amt" type="number" min="0.01" step="0.01" required>
+          <label for="desc">Description</label><input id="desc" maxlength="255" value="Bank transfer">
+          <button type="submit">Send transfer</button>
+          <div class="msg" id="tMsg" role="status"></div>
+        </form>
+        <div class="demo">Demo accounts: ACC-1001 (alice), ACC-1002 (bob), ACC-1003 (charlie). Transfers of 1000 EUR or more are logged as high-value.</div>
+      </section>
+      <section class="card">
+        <h2>Server status</h2>
+        <div class="status" id="health">Checking…</div>
+        <div class="demo">Each refresh shows which pod answered. With Kubernetes and 2 replicas the pod name changes.</div>
+      </section>
+    </div>
+    <section class="card">
+      <h2>Transaction history</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>ID</th><th>Date</th><th>From</th><th>To</th><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
+        <tbody id="txBody"></tbody>
+      </table></div>
+      <div class="msg status" id="txEmpty"></div>
+    </section>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let token=sessionStorage.getItem("token"),user=sessionStorage.getItem("user");
+
+async function api(path,opts={}){
+  const headers={"Content-Type":"application/json"};
+  if(token)headers.Authorization="Bearer "+token;
+  const r=await fetch(path,{...opts,headers});
+  const data=await r.json().catch(()=>({}));
+  if(r.status===401&&token){logout();throw new Error("Session expired. Log in again.")}
+  if(!r.ok)throw new Error(typeof data.detail==="string"?data.detail:"Request failed ("+r.status+")");
+  return data;
+}
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+
+function show(loggedIn){
+  $("loginView").classList.toggle("hidden",loggedIn);
+  $("appView").classList.toggle("hidden",!loggedIn);
+  $("who").classList.toggle("hidden",!loggedIn);
+  if(loggedIn)$("whoName").textContent=user;
+}
+function logout(){token=null;user=null;sessionStorage.clear();show(false)}
+
+async function loadAccounts(){
+  const d=await api("/accounts/me");
+  const box=$("accounts");box.replaceChildren();
+  if(!d.accounts.length){box.append(el("div","This user has no account.","status"));return}
+  d.accounts.forEach(a=>{
+    const c=el("div","","acc");
+    c.append(el("div",a.account_number,"n"),el("div",Number(a.balance).toLocaleString("en-US",{minimumFractionDigits:2})+" "+a.currency,"b"));
+    box.append(c);
+  });
+}
+async function loadTx(){
+  const d=await api("/transactions");
+  const body=$("txBody");body.replaceChildren();
+  $("txEmpty").textContent=d.transactions.length?"":"No transactions yet. Send a transfer to create one.";
+  const mine=new Set((await api("/accounts/me")).accounts.map(a=>a.account_number));
+  d.transactions.forEach(t=>{
+    const tr=document.createElement("tr");
+    const incoming=mine.has(t.to_account);
+    tr.append(el("td",t.id),el("td",new Date(t.created_at).toLocaleString()),el("td",t.from_account),el("td",t.to_account),el("td",t.description),
+      el("td",(incoming?"+":"−")+Number(t.amount).toFixed(2),"amt "+(incoming?"in":"out")));
+    body.append(tr);
+  });
+}
+async function loadHealth(){
+  try{const h=await fetch("/health").then(r=>r.json());$("health").textContent="API "+h.status+" · database "+h.database+" · pod "+h.pod_hostname}
+  catch{$("health").textContent="API unreachable"}
+}
+async function refresh(){
+  try{await Promise.all([loadAccounts(),loadTx(),loadHealth()])}catch(e){$("tMsg").className="msg err";$("tMsg").textContent=e.message}
+}
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();$("loginMsg").textContent="";
+  try{
+    const d=await api("/auth/login",{method:"POST",body:JSON.stringify({username:$("u").value.trim(),password:$("p").value})});
+    token=d.access_token;user=d.username;sessionStorage.setItem("token",token);sessionStorage.setItem("user",user);
+    $("p").value="";show(true);refresh();
+  }catch(err){$("loginMsg").textContent=err.message}
+});
+document.querySelectorAll(".demo button[data-u]").forEach(b=>b.addEventListener("click",()=>{$("u").value=b.dataset.u;$("p").value=b.dataset.p}));
+$("tForm").addEventListener("submit",async e=>{
+  e.preventDefault();const m=$("tMsg");m.className="msg";m.textContent="";
+  try{
+    const d=await api("/transfers",{method:"POST",body:JSON.stringify({to_account_number:$("to").value.trim(),amount:$("amt").value,description:$("desc").value||"Bank transfer"})});
+    m.className="msg ok";m.textContent="Transfer #"+d.transaction_id+" sent. New balance: "+d.new_balance+" EUR.";
+    $("amt").value="";refresh();
+  }catch(err){m.className="msg err";m.textContent=err.message}
+});
+$("logout").addEventListener("click",logout);
+if(token){show(true);refresh()}else show(false);
+</script>
+</body>
+</html>

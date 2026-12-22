@@ -1,8 +1,10 @@
 from contextlib import asynccontextmanager
 from decimal import Decimal
+from pathlib import Path
 import socket
 
 from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -56,6 +58,12 @@ class TransferRequest(BaseModel):
 
 
 # --- Endpoints ---
+
+@app.get("/", include_in_schema=False)
+def serve_web_app():
+    """Serve the interactive banking web application."""
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
+
 
 @app.get("/health", tags=["Infrastructure"])
 def health_check(db: Session = Depends(get_db)):
