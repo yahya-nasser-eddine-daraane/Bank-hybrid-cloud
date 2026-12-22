@@ -1,3 +1,7 @@
+# ==============================================================================
+# ÉTAPE 5 : API Bancaire FastAPI + Uvicorn (Deployment + Service NodePort)
+# ==============================================================================
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -6,23 +10,23 @@ metadata:
   labels:
     app: banking-api
 spec:
-  replicas: 2
+  replicas: 2                  # 2 copies en parallèle (haute disponibilité + scaling)
   selector:
     matchLabels:
       app: banking-api
-  template:
+  template:                    # Moule du Pod banking-api
     metadata:
       labels:
         app: banking-api
     spec:
-      serviceAccountName: banking-api-sa
+      serviceAccountName: banking-api-sa   # Identité limitée (définie dans 05-rbac.yaml)
       containers:
         - name: banking-api
-          image: banking-api:1.0.0
-          imagePullPolicy: IfNotPresent
+          image: banking-api:1.0.0         # Image construite avec notre Dockerfile
+          imagePullPolicy: IfNotPresent    # Utilise l'image locale sur la VM (pas de téléchargement)
           ports:
-            - containerPort: 8000
-          env:
+            - containerPort: 8000          # Port où écoute Uvicorn dans le conteneur
+          env:                             # Variables secrètes injectées depuis 01-secrets.yaml
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
@@ -40,12 +44,14 @@ spec:
             limits:
               cpu: "300m"
               memory: "256Mi"
+          # Sonde "Es-tu prêt ?" : vérifie /health avant d'envoyer des clients vers ce Pod
           readinessProbe:
             httpGet:
               path: /health
               port: 8000
             initialDelaySeconds: 5
             periodSeconds: 10
+          # Sonde "Es-tu vivant ?" : si /health échoue, K3s redémarre le Pod tout seul
           livenessProbe:
             httpGet:
               path: /health
@@ -53,16 +59,17 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 20
 ---
+# Service NodePort : ouvre le port 30080 sur la VM Ubuntu pour accéder à Swagger (/docs)
 apiVersion: v1
 kind: Service
 metadata:
   name: banking-api-service
   namespace: bank-private
 spec:
-  type: NodePort
+  type: NodePort               # Accessible depuis l'extérieur du cluster via http://<IP-VM>:30080
   selector:
     app: banking-api
   ports:
-    - port: 8000
-      targetPort: 8000
-      nodePort: 30080
+    - port: 8000               # Port interne du Service
+      targetPort: 8000         # Port d'Uvicorn dans le conteneur
+      nodePort: 30080          # Port exposé sur la VM Ubuntu (entre 30000 et 32767)

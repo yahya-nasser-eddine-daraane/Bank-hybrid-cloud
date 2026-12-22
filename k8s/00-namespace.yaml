@@ -1,15 +1,21 @@
-apiVersion: v1
-kind: Namespace
+# ==============================================================================
+# ÉTAPE 1 : Les Namespaces (Séparation Cloud Privé vs Cloud Public)
+# Un Namespace est comme un "étage séparé" dans l'immeuble Kubernetes pour isoler
+# les services sensibles des services publics.
+# ==============================================================================
+
+apiVersion: v1                 # Version du format de fiche Kubernetes
+kind: Namespace                # Type d'objet : un espace isolé
 metadata:
-  name: bank-private
-  labels:
+  name: bank-private           # Étage haute sécurité (Cloud Privé : BD + API)
+  labels:                      # Étiquettes lues plus tard par le pare-feu (NetworkPolicy)
     tier: private-cloud
     sensitivity: high
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: bank-public
+  name: bank-public            # Étage ouvert (Cloud Public simulé : portail non sensible)
   labels:
     tier: public-cloud
     sensitivity: low

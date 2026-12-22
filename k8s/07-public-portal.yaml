@@ -1,7 +1,10 @@
-# Phase 6 (Hybrid Cloud): Simulated Public Cloud Workload (Non-Sensitive)
-# Runs in bank-public with NO database credentials and NO access to PostgreSQL.
+# ==============================================================================
+# ÉTAPE 8 (Cloud Hybride) : Portail Public simulé dans le namespace bank-public
+# Service non sensible : aucune donnée client, aucun Secret, aucun accès à la BD.
+# ==============================================================================
+
 apiVersion: v1
-kind: ConfigMap
+kind: ConfigMap                # Stocke la page HTML publique (données non sensibles)
 metadata:
   name: public-portal-html
   namespace: bank-public
@@ -30,7 +33,7 @@ data:
     </html>
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: Deployment               # Lance 2 serveurs web légers nginx pour le portail public
 metadata:
   name: public-portal
   namespace: bank-public
@@ -58,7 +61,7 @@ spec:
             limits:
               cpu: "100m"
               memory: "64Mi"
-          volumeMounts:
+          volumeMounts:        # Monte notre index.html dans le dossier web de nginx
             - name: html
               mountPath: /usr/share/nginx/html/index.html
               subPath: index.html
@@ -73,7 +76,7 @@ metadata:
   name: public-portal-service
   namespace: bank-public
 spec:
-  type: NodePort
+  type: NodePort               # Accessible sur http://<IP-VM>:30081
   selector:
     app: public-portal
   ports:

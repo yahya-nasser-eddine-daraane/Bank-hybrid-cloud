@@ -1,52 +1,57 @@
+# ==============================================================================
+# ÉTAPE 4 : Base de Données PostgreSQL (Deployment + Service interne)
+# ==============================================================================
+
 apiVersion: apps/v1
-kind: Deployment
+kind: Deployment # Superviseur qui maintient le Pod PostgreSQL toujours allumé
 metadata:
   name: postgres
   namespace: bank-private
   labels:
     app: postgres
 spec:
-  replicas: 1
-  selector:
+  replicas: 1 # 1 seule copie de la base de données
+  selector: # Permet au Deployment de reconnaître ses Pods via l'étiquette
     matchLabels:
       app: postgres
-  template:
+  template: # <-- C'est le "moule" du Pod (la bulle qui contient le conteneur)
     metadata:
       labels:
-        app: postgres
+        app: postgres # Étiquette collée sur le Pod
     spec:
       containers:
         - name: postgres
-          image: postgres:16-alpine
+          image: postgres:16-alpine # Image légère PostgreSQL
           ports:
-            - containerPort: 5432
-          envFrom:
+            - containerPort: 5432 # Port d'écoute PostgreSQL dans le conteneur
+          envFrom: # Injecte les variables de 01-secrets.yaml
             - secretRef:
                 name: bank-secrets
           resources:
             requests:
-              cpu: "100m"
-              memory: "256Mi"
+              cpu: "100m" # 0,1 cœur CPU minimum
+              memory: "256Mi" # 256 Mo RAM minimum
             limits:
-              cpu: "500m"
-              memory: "512Mi"
-          volumeMounts:
+              cpu: "500m" # 0,5 cœur CPU maximum
+              memory: "512Mi" # 512 Mo RAM maximum
+          volumeMounts: # Branche le disque permanent dans le dossier de PostgreSQL
             - name: postgres-storage
               mountPath: /var/lib/postgresql/data
       volumes:
         - name: postgres-storage
           persistentVolumeClaim:
-            claimName: postgres-pvc
+            claimName: postgres-pvc # Référence au PVC créé dans 02-postgres-pvc.yaml
 ---
+# Service interne : donne un nom DNS fixe (postgres-service:5432) même si l'IP du Pod change
 apiVersion: v1
 kind: Service
 metadata:
   name: postgres-service
   namespace: bank-private
 spec:
-  type: ClusterIP
+  type: ClusterIP # Accessible UNIQUEMENT à l'intérieur du cluster (sécurité !)
   selector:
-    app: postgres
+    app: postgres # Envoie les requêtes SQL vers le Pod étiqueté app=postgres
   ports:
-    - port: 5432
-      targetPort: 5432
+    - port: 5432 # Port d'entrée du Service (appelé par l'API)
+      targetPort: 5432 # Port d'arrivée dans le conteneur PostgreSQL

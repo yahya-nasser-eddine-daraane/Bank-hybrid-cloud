@@ -1,11 +1,11 @@
 apiVersion: v1
-kind: PersistentVolumeClaim
+kind: PersistentVolumeClaim # Demande de disque dur permanent
 metadata:
   name: postgres-pvc
   namespace: bank-private
-spec:
+spec: # Cahier des charges du disque demandé
   accessModes:
-    - ReadWriteOnce
+    - ReadWriteOnce # 1 seul nœud/serveur écrit à la fois (évite la corruption)
   resources:
     requests:
-      storage: 2Gi
+      storage: 2Gi # Taille réservée : 2 Go

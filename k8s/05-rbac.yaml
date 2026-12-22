@@ -1,23 +1,21 @@
-# Phase 7 (Security): Least-Privilege Kubernetes RBAC for the Banking API
 apiVersion: v1
-kind: ServiceAccount
+kind: ServiceAccount # 1. L'identité (le "badge") attribuée aux Pods banking-api
 metadata:
   name: banking-api-sa
   namespace: bank-private
 ---
-# Grants only minimal read access to ConfigMaps inside bank-private (no cluster-admin rights)
 apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+kind: Role # 2. La liste des permissions autorisées (uniquement dans bank-private)
 metadata:
   name: banking-api-role
   namespace: bank-private
 rules:
   - apiGroups: [""]
-    resources: ["configmaps"]
+    resources: ["configmaps"] # Peut uniquement lire les ConfigMaps (pas les Secrets, pas de suppression)
     verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+kind: RoleBinding # 3. Attache le Role (permissions) au ServiceAccount (badge)
 metadata:
   name: banking-api-rolebinding
   namespace: bank-private
