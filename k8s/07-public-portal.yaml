@@ -1,6 +1,6 @@
 # ==============================================================================
 # ÉTAPE 8 (Cloud Hybride) : Portail Public simulé dans le namespace bank-public
-# Service non sensible : aucune donnée client, aucun Secret, aucun accès à la BD.
+# Service non sensible : vitrine publique réaliste de la banque, sans accès BD.
 # ==============================================================================
 
 apiVersion: v1
@@ -11,24 +11,63 @@ metadata:
 data:
   index.html: |
     <!DOCTYPE html>
-    <html lang="en">
+    <html lang="fr">
     <head>
       <meta charset="UTF-8" />
-      <title>Hybrid-Cloud Bank — Public Portal</title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Atlas Hybrid Bank — Portail Public</title>
       <style>
-        body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #1f2937; }
-        .badge { display: inline-block; padding: 4px 10px; background: #dbeafe; color: #1e40af; border-radius: 6px; font-size: 13px; }
-        .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 20px; margin-top: 20px; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { margin: 0; background: #f8fafc; color: #0f172a; }
+        nav { background: #0f172a; color: #fff; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; }
+        nav .brand { font-size: 20px; font-weight: 700; }
+        nav .tag { background: #0284c7; padding: 4px 10px; border-radius: 6px; font-size: 12px; margin-left: 10px; }
+        nav a.btn { background: #2563eb; color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 14px; }
+        nav a.btn:hover { background: #1d4ed8; }
+        .hero { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 64px 32px; text-align: center; }
+        .hero h1 { margin: 0 0 12px; font-size: 36px; }
+        .hero p { max-width: 640px; margin: 0 auto 28px; color: #cbd5e1; font-size: 16px; line-height: 1.5; }
+        .hero a.cta { display: inline-block; background: #10b981; color: #fff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 15px; }
+        .hero a.cta:hover { background: #059669; }
+        .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+        .card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+        .card h3 { margin-top: 0; color: #1e3a8a; }
+        footer { text-align: center; padding: 24px; color: #64748b; font-size: 13px; border-top: 1px solid #e2e8f0; margin-top: 40px; }
       </style>
     </head>
     <body>
-      <span class="badge">Public Cloud Tier (Non-Sensitive)</span>
-      <h1>Hybrid-Cloud Demo Bank</h1>
-      <div class="card">
-        <h3>Hybrid Cloud Workload Separation</h3>
-        <p>This portal runs in the <strong>bank-public</strong> namespace (simulating the Public Cloud).</p>
-        <p>Sensitive banking data, authentication, and PostgreSQL remain isolated in <strong>bank-private</strong> (Private Cloud).</p>
+      <nav>
+        <div class="brand">Atlas Hybrid Bank <span class="tag">Public Cloud</span></div>
+        <a class="btn" href="http://192.168.56.101:30080/">Accéder à mon Espace Client →</a>
+      </nav>
+
+      <section class="hero">
+        <h1>La banque moderne, sécurisée par le Cloud Hybride</h1>
+        <p>Consultez nos services publics en toute transparence. Vos opérations sensibles et vos comptes sont protégés dans notre Cloud Privé isolé.</p>
+        <a class="cta" href="http://192.168.56.101:30080/">Connexion Espace Client (Cloud Privé)</a>
+      </section>
+
+      <div class="container">
+        <div class="grid">
+          <div class="card">
+            <h3>Comptes & Virements</h3>
+            <p>Consultez votre solde en temps réel et effectuez des virements sécurisés entre comptes grâce à l'authentification JWT.</p>
+          </div>
+          <div class="card">
+            <h3>Taux & Devises (Indicatif)</h3>
+            <p>EUR / USD : <b>1.08</b><br/>EUR / MAD : <b>10.85</b><br/>Données publiques sans accès base client.</p>
+          </div>
+          <div class="card">
+            <h3>Sécurité & Conformité</h3>
+            <p>Base PostgreSQL isolée par NetworkPolicy, droits RBAC minimaux et surveillance centralisée via Elastic Stack.</p>
+          </div>
+        </div>
       </div>
+
+      <footer>
+        Atlas Hybrid Bank — Prototype Académique (Données 100% fictives) • Cloud Public (<code>bank-public</code>) → Cloud Privé (<code>bank-private</code>)
+      </footer>
     </body>
     </html>
 ---
